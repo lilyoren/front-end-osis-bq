@@ -29,7 +29,10 @@ import {
   RefreshCw,
   Code2,
   Check,
-  Camera
+  Camera,
+  Wallet,
+  TrendingUp,
+  TrendingDown
 } from 'lucide-react';
 
 /**
@@ -155,8 +158,90 @@ const STORAGE_KEYS = {
   BERITA: 'osis_bq_erd_berita_v1',
   GALERI: 'osis_bq_erd_galeri_v1',
   BERANDA_MEDIA: 'osis_bq_beranda_media_v1',
+  PILAR: 'osis_bq_pilar_organisasi_v1',
+  DANA_OSIS: 'osis_bq_dana_osis_v1',
   SANCTUM_TOKEN: 'osis_bq_sanctum_auth_token_v1'
 };
+
+const INITIAL_DANA_OSIS = [
+  {
+    id: 1,
+    tanggal: '2026-01-15',
+    jenis: 'pemasukan',
+    kategori: 'Dana Bantuan Sekolah',
+    keterangan: 'Alokasi anggaran awal program kerja OSIS semester genap SMP Baitul Quran Yogyakarta',
+    nominal: 3500000,
+    created_at: '2026-01-15T08:00:00.000Z',
+    updated_at: '2026-01-15T08:00:00.000Z'
+  },
+  {
+    id: 2,
+    tanggal: '2026-01-24',
+    jenis: 'pengeluaran',
+    kategori: 'Program Kerja & Kegiatan',
+    keterangan: 'Konsumsi, perlengkapan materi, dan cetak sertifikat Latihan Dasar Kepemimpinan Siswa (LDKS)',
+    nominal: 1150000,
+    created_at: '2026-01-24T13:30:00.000Z',
+    updated_at: '2026-01-24T13:30:00.000Z'
+  },
+  {
+    id: 3,
+    tanggal: '2026-02-04',
+    jenis: 'pemasukan',
+    kategori: 'Infaq & Kas Siswa',
+    keterangan: 'Himpunan infaq rutin Jum’at Berkah siswa kelas VII, VIII, dan IX',
+    nominal: 1450000,
+    created_at: '2026-02-04T10:15:00.000Z',
+    updated_at: '2026-02-04T10:15:00.000Z'
+  },
+  {
+    id: 4,
+    tanggal: '2026-02-05',
+    jenis: 'pengeluaran',
+    kategori: 'Bakti Sosial',
+    keterangan: 'Pengadaan paket sembako dan santunan sosial Jum’at Berkah lingkungan sekolah',
+    nominal: 1300000,
+    created_at: '2026-02-05T15:00:00.000Z',
+    updated_at: '2026-02-05T15:00:00.000Z'
+  },
+  {
+    id: 5,
+    tanggal: '2026-02-15',
+    jenis: 'pengeluaran',
+    kategori: 'Perlengkapan & Kesekretariatan',
+    keterangan: 'Pengadaan atribut mading kreatif, ATK kesekretariatan, dan papan informasi OSIS',
+    nominal: 425000,
+    created_at: '2026-02-15T11:20:00.000Z',
+    updated_at: '2026-02-15T11:20:00.000Z'
+  }
+];
+
+const INITIAL_PILAR = [
+  {
+    id: 1,
+    title: 'Karakter Qur’ani & Adab',
+    desc: 'Menjadikan nilai-nilai Al-Qur’an dan akhlakul karimah sebagai fondasi utama dalam setiap langkah kepemimpinan siswa.',
+    avatar:
+      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
+    urutan: 1
+  },
+  {
+    id: 2,
+    title: 'Kemandirian & Kepemimpinan',
+    desc: 'Melatih tanggung jawab, kedisiplinan, dan kemampuan berorganisasi bagi seluruh pengurus ikhwan maupun akhwat.',
+    avatar:
+      'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80',
+    urutan: 2
+  },
+  {
+    id: 3,
+    title: 'Prestasi & Kepedulian Sosial',
+    desc: 'Mendorong budaya literasi, inovasi akademik, serta kepekaan berbagi kepada sesama di lingkungan Yogyakarta.',
+    avatar:
+      'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
+    urutan: 3
+  }
+];
 
 const INITIAL_BERANDA_MEDIA = {
   heroFoto:
@@ -439,6 +524,15 @@ function formatTanggalID(dateString) {
   } catch {
     return dateString;
   }
+}
+
+function formatRupiah(amount) {
+  const num = Number(amount) || 0;
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0
+  }).format(num);
 }
 
 function compressImageFile(file, maxWidth = 900, quality = 0.8) {
@@ -1041,6 +1135,7 @@ const BerandaView = ({
   beritaList,
   galeriList,
   berandaMedia,
+  pilarList = INITIAL_PILAR,
   onNavigate,
   onSelectMember,
   onSelectNews,
@@ -1049,6 +1144,11 @@ const BerandaView = ({
   const sortedDivisi = useMemo(
     () => [...divisiList].sort((a, b) => Number(a.urutan) - Number(b.urutan)),
     [divisiList]
+  );
+
+  const sortedPilar = useMemo(
+    () => [...pilarList].sort((a, b) => Number(a.urutan) - Number(b.urutan)),
+    [pilarList]
   );
 
   const featuredMembers = useMemo(() => anggotaList.slice(0, 4), [anggotaList]);
@@ -1241,47 +1341,30 @@ const BerandaView = ({
           </FadeUp>
 
           {/* 3-Column Organizational Pillars Strip */}
-          <div className="mt-8 sm:mt-12 grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-8 pt-2 sm:pt-4">
-            {[
-              {
-                title: 'Karakter Qur’ani & Adab',
-                desc: 'Menjadikan nilai-nilai Al-Qur’an dan akhlakul karimah sebagai fondasi utama dalam setiap langkah kepemimpinan siswa.',
-                avatar:
-                  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80'
-              },
-              {
-                title: 'Kemandirian & Kepemimpinan',
-                desc: 'Melatih tanggung jawab, kedisiplinan, dan kemampuan berorganisasi bagi seluruh pengurus ikhwan maupun akhwat.',
-                avatar:
-                  'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80'
-              },
-              {
-                title: 'Prestasi & Kepedulian Sosial',
-                desc: 'Mendorong budaya literasi, inovasi akademik, serta kepekaan berbagi kepada sesama di lingkungan Yogyakarta.',
-                avatar:
-                  'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80'
-              }
-            ].map((pillar, idx) => (
-              <FadeUp key={pillar.title} delay={idx * 90}>
-                <div className="rounded-2xl bg-[#F8FAFC] md:bg-transparent border border-slate-100 md:border-0 p-4 sm:p-2 transition">
-                  <div className="flex items-center gap-3.5 mb-2.5 sm:mb-3">
-                    <SmartImage
-                      src={pillar.avatar}
-                      alt={pillar.title}
-                      fallbackText={pillar.title}
-                      className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-full object-cover ring-2 ring-[#EFF6FF]"
-                    />
-                    <h3 className="font-display text-sm sm:text-base font-bold text-slate-900">
-                      {pillar.title}
-                    </h3>
+          {sortedPilar.length > 0 && (
+            <div className="mt-8 sm:mt-12 grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-8 pt-2 sm:pt-4">
+              {sortedPilar.map((pillar, idx) => (
+                <FadeUp key={pillar.id || pillar.title} delay={idx * 90}>
+                  <div className="rounded-2xl bg-[#F8FAFC] md:bg-transparent border border-slate-100 md:border-0 p-4 sm:p-2 transition">
+                    <div className="flex items-center gap-3.5 mb-2.5 sm:mb-3">
+                      <SmartImage
+                        src={pillar.avatar}
+                        alt={pillar.title}
+                        fallbackText={pillar.title}
+                        className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-full object-cover object-top ring-2 ring-[#EFF6FF]"
+                      />
+                      <h3 className="font-display text-sm sm:text-base font-bold text-slate-900">
+                        {pillar.title}
+                      </h3>
+                    </div>
+                    <p className="text-xs sm:text-sm leading-relaxed text-slate-500">
+                      {pillar.desc}
+                    </p>
                   </div>
-                  <p className="text-xs sm:text-sm leading-relaxed text-slate-500">
-                    {pillar.desc}
-                  </p>
-                </div>
-              </FadeUp>
-            ))}
-          </div>
+                </FadeUp>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -2561,6 +2644,8 @@ const AdminDashboardView = ({
   beritaList,
   galeriList,
   berandaMedia,
+  pilarList,
+  danaOsisList = [],
   onSaveDivisi,
   onDeleteDivisi,
   onSaveAnggota,
@@ -2572,6 +2657,10 @@ const AdminDashboardView = ({
   onSaveBerandaMediaItem,
   onDeleteBerandaMediaItem,
   onApplyBerandaFoto,
+  onSavePilar,
+  onDeletePilar,
+  onSaveDanaOsis,
+  onDeleteDanaOsis,
   onResetSeedData,
   onLogout,
   onGoPublic,
@@ -2592,6 +2681,10 @@ const AdminDashboardView = ({
   const [anggotaModal, setAnggotaModal] = useState({ open: false, item: null });
   const [beritaModal, setBeritaModal] = useState({ open: false, item: null });
   const [galeriModal, setGaleriModal] = useState({ open: false, item: null });
+  const [pilarModal, setPilarModal] = useState({ open: false, item: null });
+  const [danaOsisModal, setDanaOsisModal] = useState({ open: false, item: null });
+  const [danaFilterJenis, setDanaFilterJenis] = useState('all');
+  const [danaSearch, setDanaSearch] = useState('');
   const [berandaMediaModal, setBerandaMediaModal] = useState({
     open: false,
     item: null,
@@ -2603,18 +2696,63 @@ const AdminDashboardView = ({
     [divisiList]
   );
 
+  const sortedPilar = useMemo(
+    () => [...(pilarList || [])].sort((a, b) => Number(a.urutan) - Number(b.urutan)),
+    [pilarList]
+  );
+
   const sortedBerita = useMemo(
     () => [...beritaList].sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal)),
     [beritaList]
   );
 
+  const keuanganSummary = useMemo(() => {
+    const totalPemasukan = danaOsisList
+      .filter((item) => item.jenis === 'pemasukan')
+      .reduce((acc, item) => acc + (Number(item.nominal) || 0), 0);
+    const totalPengeluaran = danaOsisList
+      .filter((item) => item.jenis === 'pengeluaran')
+      .reduce((acc, item) => acc + (Number(item.nominal) || 0), 0);
+    return {
+      totalPemasukan,
+      totalPengeluaran,
+      saldoAkhir: totalPemasukan - totalPengeluaran
+    };
+  }, [danaOsisList]);
+
+  const filteredDanaOsis = useMemo(() => {
+    const q = danaSearch.trim().toLowerCase();
+    return [...danaOsisList]
+      .sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal))
+      .filter((item) => {
+        const matchJenis = danaFilterJenis === 'all' || item.jenis === danaFilterJenis;
+        const matchQuery =
+          !q ||
+          item.keterangan.toLowerCase().includes(q) ||
+          item.kategori.toLowerCase().includes(q);
+        return matchJenis && matchQuery;
+      });
+  }, [danaOsisList, danaFilterJenis, danaSearch]);
+
   const menuTabs = [
     { id: 'ringkasan', label: 'Ringkasan Dashboard', icon: LayoutDashboard },
+    {
+      id: 'dana-osis',
+      label: 'Dana & Keuangan OSIS',
+      icon: Wallet,
+      count: danaOsisList.length
+    },
     {
       id: 'beranda-media',
       label: 'Foto Beranda',
       icon: Camera,
       count: berandaMedia?.items?.length || 2
+    },
+    {
+      id: 'pilar',
+      label: 'Pilar Organisasi',
+      icon: Sparkles,
+      count: sortedPilar.length
     },
     { id: 'divisi', label: 'Pengelolaan Divisi', icon: Layers, count: divisiList.length },
     { id: 'anggota', label: 'Pengelolaan Anggota', icon: Users, count: anggotaList.length },
@@ -3160,6 +3298,101 @@ const AdminDashboardView = ({
             </div>
           )}
 
+          {/* TAB 1C: PENGELOLAAN PILAR ORGANISASI */}
+          {activeTab === 'pilar' && (
+            <div className="animate-page-enter space-y-5 sm:space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 rounded-2xl sm:rounded-3xl bg-white p-5 sm:p-6 border border-slate-200/70">
+                <div>
+                  <h2 className="font-display text-base sm:text-lg font-bold text-slate-900">
+                    Daftar Pilar Utama Organisasi
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Kelola foto profil/ikon, judul, deskripsi, serta urutan pilar nilai yang tampil
+                    di halaman Beranda.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPilarModal({ open: true, item: null })}
+                  className="inline-flex w-full sm:w-auto justify-center items-center gap-2 rounded-full bg-[#0066FF] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#0052CC] transition shadow-sm"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Tambah Pilar</span>
+                </button>
+              </div>
+
+              {sortedPilar.length === 0 ? (
+                <div className="rounded-3xl bg-white border border-dashed border-slate-200 p-12 text-center">
+                  <p className="text-xs sm:text-sm text-slate-500">
+                    Belum ada data pilar organisasi. Klik &ldquo;Tambah Pilar&rdquo; untuk
+                    menambahkan.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+                  {sortedPilar.map((pilar) => (
+                    <div
+                      key={pilar.id}
+                      className="rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 p-5 flex flex-col justify-between hover:border-[#0066FF]/40 transition"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-4">
+                          <span className="inline-flex items-center justify-center rounded-full bg-[#EFF6FF] px-3 py-1 text-[11px] font-bold text-[#0066FF]">
+                            Urutan #{pilar.urutan}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-3.5 mb-3">
+                          <SmartImage
+                            src={pilar.avatar}
+                            alt={pilar.title}
+                            fallbackText={pilar.title}
+                            className="h-12 w-12 shrink-0 rounded-full object-cover object-top ring-2 ring-[#EFF6FF]"
+                          />
+                          <h3 className="font-display text-base font-bold text-slate-900 leading-snug">
+                            {pilar.title}
+                          </h3>
+                        </div>
+
+                        <p className="text-xs text-slate-500 leading-relaxed">{pilar.desc}</p>
+                      </div>
+
+                      <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPilarModal({ open: true, item: pilar })}
+                          className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#0066FF] hover:text-[#0066FF] transition"
+                        >
+                          <Pencil className="h-3 w-3" />
+                          <span>Ubah</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDeleteDialog({
+                              isOpen: true,
+                              title: `Hapus Pilar "${pilar.title}"?`,
+                              message:
+                                'Pilar organisasi ini akan dihapus dari halaman Beranda publik.',
+                              onConfirm: () => {
+                                onDeletePilar(pilar.id);
+                                setDeleteDialog({ isOpen: false });
+                              }
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-full bg-red-50 px-3.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100 transition"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          <span>Hapus</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* TAB 2: PENGELOLAAN DIVISI */}
           {activeTab === 'divisi' && (
             <div className="animate-page-enter rounded-2xl sm:rounded-3xl bg-white border border-slate-200/70 overflow-hidden">
@@ -3693,6 +3926,299 @@ const AdminDashboardView = ({
               </div>
             </div>
           )}
+
+          {/* TAB 6: PENGELOLAAN PENGELUARAN & PEMASUKAN DANA OSIS (KHUSUS ADMIN) */}
+          {activeTab === 'dana-osis' && (
+            <div className="animate-page-enter space-y-5 sm:space-y-6">
+              {/* Ringkasan Saldo, Pemasukan, Pengeluaran */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+                <div className="rounded-2xl sm:rounded-3xl bg-white p-5 sm:p-6 border border-slate-200/70">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-semibold text-slate-500">Total Pemasukan</span>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                      <TrendingUp className="h-4 w-4" />
+                    </div>
+                  </div>
+                  <p className="font-display text-xl sm:text-2xl font-extrabold text-emerald-600">
+                    {formatRupiah(keuanganSummary.totalPemasukan)}
+                  </p>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    {danaOsisList.filter((d) => d.jenis === 'pemasukan').length} transaksi masuk
+                  </p>
+                </div>
+
+                <div className="rounded-2xl sm:rounded-3xl bg-white p-5 sm:p-6 border border-slate-200/70">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-semibold text-slate-500">Total Pengeluaran</span>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+                      <TrendingDown className="h-4 w-4" />
+                    </div>
+                  </div>
+                  <p className="font-display text-xl sm:text-2xl font-extrabold text-rose-600">
+                    {formatRupiah(keuanganSummary.totalPengeluaran)}
+                  </p>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    {danaOsisList.filter((d) => d.jenis === 'pengeluaran').length} transaksi keluar
+                  </p>
+                </div>
+
+                <div className="rounded-2xl sm:rounded-3xl bg-[#0F172A] p-5 sm:p-6 text-white">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-semibold text-slate-300">
+                      Saldo Kas OSIS Saat Ini
+                    </span>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0066FF] text-white">
+                      <Wallet className="h-4 w-4" />
+                    </div>
+                  </div>
+                  <p
+                    className={`font-display text-xl sm:text-2xl font-extrabold ${
+                      keuanganSummary.saldoAkhir < 0 ? 'text-rose-400' : 'text-white'
+                    }`}
+                  >
+                    {formatRupiah(keuanganSummary.saldoAkhir)}
+                  </p>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Arsip internal bendahara &amp; administrator
+                  </p>
+                </div>
+              </div>
+
+              {/* Tabel & Kartu CRUD Transaksi Dana OSIS */}
+              <div className="rounded-2xl sm:rounded-3xl bg-white border border-slate-200/70 overflow-hidden">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4 p-5 sm:p-6 border-b border-slate-100">
+                  <div>
+                    <h2 className="font-display text-base sm:text-lg font-bold text-slate-900">
+                      Catatan Pemasukan &amp; Pengeluaran Dana OSIS
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Kelola seluruh arus kas masuk dan keluar OSIS (hanya tampil di panel admin).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDanaOsisModal({ open: true, item: null })}
+                    className="inline-flex w-full sm:w-auto justify-center items-center gap-2 rounded-full bg-[#0066FF] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#0052CC] transition shadow-sm shrink-0"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>Catat Transaksi</span>
+                  </button>
+                </div>
+
+                {/* Filter & Pencarian Transaksi */}
+                <div className="px-5 sm:px-6 py-3.5 bg-[#F8FAFC] border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    {[
+                      { id: 'all', label: `Semua (${danaOsisList.length})` },
+                      {
+                        id: 'pemasukan',
+                        label: `Pemasukan (${
+                          danaOsisList.filter((d) => d.jenis === 'pemasukan').length
+                        })`
+                      },
+                      {
+                        id: 'pengeluaran',
+                        label: `Pengeluaran (${
+                          danaOsisList.filter((d) => d.jenis === 'pengeluaran').length
+                        })`
+                      }
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setDanaFilterJenis(tab.id)}
+                        className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                          danaFilterJenis === tab.id
+                            ? 'bg-slate-900 text-white'
+                            : 'bg-white text-slate-600 border border-slate-200/80 hover:text-slate-900'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="relative w-full sm:w-64">
+                    <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                    <input
+                      type="text"
+                      value={danaSearch}
+                      onChange={(e) => setDanaSearch(e.target.value)}
+                      placeholder="Cari keterangan atau kategori..."
+                      className="w-full rounded-full border border-slate-200 bg-white pl-8 pr-3.5 py-1.5 text-xs text-slate-800 focus:border-[#0066FF] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {filteredDanaOsis.length === 0 ? (
+                  <div className="p-10 text-center">
+                    <p className="text-xs sm:text-sm text-slate-500">
+                      Belum ada catatan transaksi yang sesuai filter.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    {/* Mobile Card View */}
+                    <div className="md:hidden divide-y divide-slate-100">
+                      {filteredDanaOsis.map((trx) => {
+                        const isMasuk = trx.jenis === 'pemasukan';
+                        return (
+                          <div key={`m-dana-${trx.id}`} className="p-4 space-y-2.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="space-y-1 min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span
+                                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                                      isMasuk
+                                        ? 'bg-emerald-50 text-emerald-700'
+                                        : 'bg-rose-50 text-rose-700'
+                                    }`}
+                                  >
+                                    {isMasuk ? 'Pemasukan' : 'Pengeluaran'}
+                                  </span>
+                                  <span className="text-[11px] text-slate-400">
+                                    {formatTanggalID(trx.tanggal)}
+                                  </span>
+                                </div>
+                                <p className="text-xs font-bold text-slate-900">{trx.kategori}</p>
+                              </div>
+
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => setDanaOsisModal({ open: true, item: trx })}
+                                  className="rounded-full p-2 text-slate-600 hover:bg-[#EFF6FF] hover:text-[#0066FF]"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDeleteDialog({
+                                      isOpen: true,
+                                      title: 'Hapus Catatan Transaksi?',
+                                      message: `Catatan "${trx.keterangan}" sebesar ${formatRupiah(
+                                        trx.nominal
+                                      )} akan dihapus permanen.`,
+                                      onConfirm: () => {
+                                        onDeleteDanaOsis(trx.id);
+                                        setDeleteDialog({ isOpen: false });
+                                      }
+                                    })
+                                  }
+                                  className="rounded-full p-2 text-slate-600 hover:bg-red-50 hover:text-red-600"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                            </div>
+
+                            <p className="text-xs text-slate-600 leading-relaxed">
+                              {trx.keterangan}
+                            </p>
+
+                            <p
+                              className={`font-display text-sm font-extrabold ${
+                                isMasuk ? 'text-emerald-600' : 'text-rose-600'
+                              }`}
+                            >
+                              {isMasuk ? '+ ' : '- '}
+                              {formatRupiah(trx.nominal)}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Desktop Table View */}
+                    <div className="hidden md:block overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="border-b border-slate-100 bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            <th className="py-3.5 px-6">Tanggal</th>
+                            <th className="py-3.5 px-6">Jenis</th>
+                            <th className="py-3.5 px-6">Kategori</th>
+                            <th className="py-3.5 px-6">Keterangan</th>
+                            <th className="py-3.5 px-6 text-right">Nominal</th>
+                            <th className="py-3.5 px-6 text-right">Aksi</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 text-xs">
+                          {filteredDanaOsis.map((trx) => {
+                            const isMasuk = trx.jenis === 'pemasukan';
+                            return (
+                              <tr key={trx.id} className="hover:bg-slate-50/70 transition">
+                                <td className="py-4 px-6 text-slate-500 whitespace-nowrap">
+                                  {formatTanggalID(trx.tanggal)}
+                                </td>
+                                <td className="py-4 px-6 whitespace-nowrap">
+                                  <span
+                                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold ${
+                                      isMasuk
+                                        ? 'bg-emerald-50 text-emerald-700'
+                                        : 'bg-rose-50 text-rose-700'
+                                    }`}
+                                  >
+                                    {isMasuk ? 'Pemasukan' : 'Pengeluaran'}
+                                  </span>
+                                </td>
+                                <td className="py-4 px-6 font-semibold text-slate-800 whitespace-nowrap">
+                                  {trx.kategori}
+                                </td>
+                                <td className="py-4 px-6 text-slate-600 max-w-sm">
+                                  {trx.keterangan}
+                                </td>
+                                <td
+                                  className={`py-4 px-6 text-right font-display font-bold whitespace-nowrap ${
+                                    isMasuk ? 'text-emerald-600' : 'text-rose-600'
+                                  }`}
+                                >
+                                  {isMasuk ? '+ ' : '- '}
+                                  {formatRupiah(trx.nominal)}
+                                </td>
+                                <td className="py-4 px-6 text-right whitespace-nowrap">
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => setDanaOsisModal({ open: true, item: trx })}
+                                      className="rounded-full p-2 text-slate-500 hover:bg-[#EFF6FF] hover:text-[#0066FF] transition"
+                                      title="Ubah Transaksi"
+                                    >
+                                      <Pencil className="h-4 w-4" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setDeleteDialog({
+                                          isOpen: true,
+                                          title: 'Hapus Catatan Transaksi?',
+                                          message: `Catatan "${trx.keterangan}" sebesar ${formatRupiah(
+                                            trx.nominal
+                                          )} akan dihapus permanen.`,
+                                          onConfirm: () => {
+                                            onDeleteDanaOsis(trx.id);
+                                            setDeleteDialog({ isOpen: false });
+                                          }
+                                        })
+                                      }
+                                      className="rounded-full p-2 text-slate-500 hover:bg-red-50 hover:text-red-600 transition"
+                                      title="Hapus Transaksi"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </main>
 
@@ -3757,6 +4283,29 @@ const AdminDashboardView = ({
         }}
       />
 
+      <PilarFormModal
+        isOpen={pilarModal.open}
+        initialData={pilarModal.item}
+        nextUrutan={sortedPilar.length + 1}
+        anggotaList={anggotaList}
+        showToast={showToast}
+        onClose={() => setPilarModal({ open: false, item: null })}
+        onSubmit={(payload) => {
+          onSavePilar(payload, pilarModal.item?.id);
+          setPilarModal({ open: false, item: null });
+        }}
+      />
+
+      <DanaOsisFormModal
+        isOpen={danaOsisModal.open}
+        initialData={danaOsisModal.item}
+        onClose={() => setDanaOsisModal({ open: false, item: null })}
+        onSubmit={(payload) => {
+          onSaveDanaOsis(payload, danaOsisModal.item?.id);
+          setDanaOsisModal({ open: false, item: null });
+        }}
+      />
+
       <ConfirmModal
         isOpen={deleteDialog.isOpen}
         title={deleteDialog.title}
@@ -3773,9 +4322,203 @@ const AdminDashboardView = ({
 
 /**
  * ============================================================================
- * 14. CRUD FORM MODALS (FOTO BERANDA, DIVISI, ANGGOTA, BERITA, GALERI)
+ * 14. CRUD FORM MODALS (PILAR, FOTO BERANDA, DIVISI, ANGGOTA, BERITA, GALERI)
  * ============================================================================
  */
+const PilarFormModal = ({
+  isOpen,
+  initialData,
+  nextUrutan,
+  anggotaList = [],
+  onClose,
+  onSubmit,
+  showToast
+}) => {
+  const [title, setTitle] = useState('');
+  const [desc, setDesc] = useState('');
+  const [avatar, setAvatar] = useState('');
+  const [urutan, setUrutan] = useState(1);
+  const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setTitle(initialData ? initialData.title : '');
+      setDesc(initialData ? initialData.desc : '');
+      setAvatar(initialData ? initialData.avatar : '');
+      setUrutan(initialData ? initialData.urutan : nextUrutan);
+    }
+  }, [isOpen, initialData, nextUrutan]);
+
+  if (!isOpen) return null;
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const dataUrl = await compressImageFile(file, 400, 0.85);
+      setAvatar(dataUrl);
+      showToast('Foto ikon pilar berhasil dimuat', 'success');
+    } catch (err) {
+      showToast(err.message || 'Gagal mengunggah foto', 'error');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!title.trim() || !desc.trim()) return;
+    onSubmit({
+      title: title.trim(),
+      desc: desc.trim(),
+      avatar:
+        avatar.trim() ||
+        `https://placehold.co/200x200/EFF6FF/0066FF?text=${encodeURIComponent(title.trim())}`,
+      urutan: Number(urutan) || 1
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+      <div className="animate-modal-in w-full max-w-lg rounded-3xl bg-white p-5 sm:p-7 shadow-2xl my-6 sm:my-8">
+        <div className="flex items-center justify-between mb-5">
+          <h3 className="font-display text-lg font-bold text-slate-900">
+            {initialData ? 'Ubah Pilar Organisasi' : 'Tambah Pilar Organisasi'}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="flex items-center gap-4">
+            <SmartImage
+              src={avatar}
+              alt="Preview Ikon Pilar"
+              fallbackText="Pilar"
+              className="h-14 w-14 rounded-full object-cover object-top bg-slate-100 ring-2 ring-[#EFF6FF] shrink-0"
+            />
+            <div className="flex-1">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#EFF6FF] px-4 py-2 text-xs font-semibold text-[#0066FF] hover:bg-blue-100 transition">
+                <Upload className="h-3.5 w-3.5" />
+                <span>{uploading ? 'Memproses...' : 'Unggah Foto / Ikon'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+              </label>
+              <input
+                type="text"
+                value={avatar}
+                onChange={(e) => setAvatar(e.target.value)}
+                placeholder="Atau tempel URL foto..."
+                className="mt-2 w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs focus:border-[#0066FF] focus:bg-white focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {anggotaList.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold text-slate-500 mb-1.5">
+                Atau pilih foto dari Pengurus terdaftar:
+              </p>
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                {anggotaList.map((ang) => (
+                  <button
+                    key={`pick-ang-${ang.id}`}
+                    type="button"
+                    onClick={() => setAvatar(ang.foto)}
+                    className={`relative h-10 w-10 shrink-0 overflow-hidden rounded-full border-2 transition ${
+                      avatar === ang.foto
+                        ? 'border-[#0066FF] scale-105'
+                        : 'border-transparent opacity-80 hover:opacity-100'
+                    }`}
+                    title={ang.nama}
+                  >
+                    <SmartImage
+                      src={ang.foto}
+                      alt={ang.nama}
+                      fallbackText={ang.nama}
+                      className="h-full w-full object-cover object-top"
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Judul Pilar
+              </label>
+              <input
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Contoh: Karakter Qur’ani & Adab"
+                className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] px-4 py-2.5 text-sm focus:border-[#0066FF] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Urutan
+              </label>
+              <input
+                type="number"
+                min="1"
+                required
+                value={urutan}
+                onChange={(e) => setUrutan(e.target.value)}
+                className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] px-4 py-2.5 text-sm focus:border-[#0066FF] focus:bg-white focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Deskripsi Pilar
+            </label>
+            <textarea
+              rows="3"
+              required
+              value={desc}
+              onChange={(e) => setDesc(e.target.value)}
+              placeholder="Tuliskan penjelasan singkat nilai pilar..."
+              className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-sm focus:border-[#0066FF] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full border border-slate-200 px-5 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className="rounded-full bg-[#0066FF] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#0052CC]"
+            >
+              Simpan Pilar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
 const BerandaMediaFormModal = ({
   isOpen,
   initialData,
@@ -4542,6 +5285,211 @@ const GaleriFormModal = ({ isOpen, initialData, onClose, onSubmit, showToast }) 
   );
 };
 
+const DanaOsisFormModal = ({ isOpen, initialData, onClose, onSubmit }) => {
+  const [jenis, setJenis] = useState('pemasukan');
+  const [tanggal, setTanggal] = useState('');
+  const [kategori, setKategori] = useState('Dana Bantuan Sekolah');
+  const [nominal, setNominal] = useState('');
+  const [keterangan, setKeterangan] = useState('');
+
+  const kategoriOptions = useMemo(
+    () =>
+      jenis === 'pemasukan'
+        ? [
+            'Dana Bantuan Sekolah',
+            'Infaq & Kas Siswa',
+            'Sponsorship & Donatur',
+            'Sisa Anggaran Kegiatan',
+            'Pemasukan Lainnya'
+          ]
+        : [
+            'Program Kerja & Kegiatan',
+            'Perlengkapan & Kesekretariatan',
+            'Konsumsi Rapat & Acara',
+            'Bakti Sosial',
+            'Publikasi & Dokumentasi',
+            'Pengeluaran Lainnya'
+          ],
+    [jenis]
+  );
+
+  useEffect(() => {
+    if (isOpen) {
+      const defaultJenis = initialData ? initialData.jenis : 'pemasukan';
+      setJenis(defaultJenis);
+      setTanggal(initialData ? initialData.tanggal : new Date().toISOString().split('T')[0]);
+      setKategori(
+        initialData
+          ? initialData.kategori
+          : defaultJenis === 'pemasukan'
+          ? 'Dana Bantuan Sekolah'
+          : 'Program Kerja & Kegiatan'
+      );
+      setNominal(initialData ? String(initialData.nominal) : '');
+      setKeterangan(initialData ? initialData.keterangan : '');
+    }
+  }, [isOpen, initialData]);
+
+  if (!isOpen) return null;
+
+  const handleJenisChange = (nextJenis) => {
+    setJenis(nextJenis);
+    setKategori(
+      nextJenis === 'pemasukan' ? 'Dana Bantuan Sekolah' : 'Program Kerja & Kegiatan'
+    );
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const parsedNominal = Number(nominal);
+    if (!keterangan.trim() || parsedNominal <= 0) return;
+    onSubmit({
+      jenis,
+      tanggal,
+      kategori: kategori.trim() || 'Umum',
+      nominal: parsedNominal,
+      keterangan: keterangan.trim()
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+      <div className="animate-modal-in w-full max-w-lg rounded-3xl bg-white p-5 sm:p-7 shadow-2xl my-6 sm:my-8">
+        <div className="flex items-center justify-between mb-5">
+          <h3 className="font-display text-lg font-bold text-slate-900">
+            {initialData ? 'Ubah Transaksi Dana OSIS' : 'Catat Pemasukan / Pengeluaran OSIS'}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Pilihan Jenis Transaksi */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Jenis Transaksi
+            </label>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleJenisChange('pemasukan')}
+                className={`flex items-center justify-center gap-2 rounded-2xl py-2.5 text-xs font-semibold border transition ${
+                  jenis === 'pemasukan'
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                    : 'bg-[#F8FAFC] text-slate-600 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                <TrendingUp className="h-4 w-4" />
+                <span>Pemasukan Dana</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleJenisChange('pengeluaran')}
+                className={`flex items-center justify-center gap-2 rounded-2xl py-2.5 text-xs font-semibold border transition ${
+                  jenis === 'pengeluaran'
+                    ? 'bg-rose-600 text-white border-rose-600 shadow-2xs'
+                    : 'bg-[#F8FAFC] text-slate-600 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                <TrendingDown className="h-4 w-4" />
+                <span>Pengeluaran Dana</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Tanggal Transaksi
+              </label>
+              <input
+                type="date"
+                required
+                value={tanggal}
+                onChange={(e) => setTanggal(e.target.value)}
+                className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] px-4 py-2.5 text-sm focus:border-[#0066FF] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Kategori
+              </label>
+              <select
+                value={kategori}
+                onChange={(e) => setKategori(e.target.value)}
+                className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] px-4 py-2.5 text-sm focus:border-[#0066FF] focus:bg-white focus:outline-none"
+              >
+                {kategoriOptions.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Nominal (Rupiah)
+            </label>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              required
+              value={nominal}
+              onChange={(e) => setNominal(e.target.value)}
+              placeholder="Contoh: 500000"
+              className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] px-4 py-2.5 text-sm font-semibold text-slate-900 focus:border-[#0066FF] focus:bg-white focus:outline-none"
+            />
+            {Number(nominal) > 0 && (
+              <p className="text-[11px] font-medium text-[#0066FF] mt-1">
+                Terbaca: {formatRupiah(nominal)}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Keterangan / Rincian Penggunaan atau Sumber Dana
+            </label>
+            <textarea
+              rows="3"
+              required
+              value={keterangan}
+              onChange={(e) => setKeterangan(e.target.value)}
+              placeholder="Tuliskan rincian pemasukan atau pengeluaran dana..."
+              className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-sm focus:border-[#0066FF] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full border border-slate-200 px-5 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className="rounded-full bg-[#0066FF] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#0052CC]"
+            >
+              Simpan Transaksi
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
 /**
  * ============================================================================
  * 15. LARAVEL SANCTUM REST API & MYSQL ERD BLUEPRINT MODAL
@@ -4672,6 +5620,12 @@ export default function App() {
   );
   const [berandaMedia, setBerandaMedia] = useState(() =>
     loadTable(STORAGE_KEYS.BERANDA_MEDIA, INITIAL_BERANDA_MEDIA)
+  );
+  const [pilarList, setPilarList] = useState(() =>
+    loadTable(STORAGE_KEYS.PILAR, INITIAL_PILAR)
+  );
+  const [danaOsisList, setDanaOsisList] = useState(() =>
+    loadTable(STORAGE_KEYS.DANA_OSIS, INITIAL_DANA_OSIS)
   );
 
   const [authSession, setAuthSession] = useState(() => {
@@ -4939,6 +5893,63 @@ export default function App() {
     showToast('Item foto beranda berhasil dihapus.');
   };
 
+  const handleSavePilar = (payload, editId) => {
+    try {
+      let updated;
+      if (editId) {
+        updated = pilarList.map((p) => (p.id === editId ? { ...p, ...payload } : p));
+        showToast('Pilar organisasi berhasil diperbarui.');
+      } else {
+        const nextId = pilarList.reduce((max, p) => Math.max(max, Number(p.id)), 0) + 1;
+        updated = [...pilarList, { id: nextId, ...payload }];
+        showToast('Pilar organisasi baru berhasil ditambahkan.');
+      }
+      saveTable(STORAGE_KEYS.PILAR, updated);
+      setPilarList(updated);
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const handleDeletePilar = (id) => {
+    const updated = pilarList.filter((p) => p.id !== id);
+    saveTable(STORAGE_KEYS.PILAR, updated);
+    setPilarList(updated);
+    showToast('Pilar organisasi berhasil dihapus.');
+  };
+
+  const handleSaveDanaOsis = (payload, editId) => {
+    try {
+      const now = new Date().toISOString();
+      let updated;
+      if (editId) {
+        updated = danaOsisList.map((item) =>
+          item.id === editId ? { ...item, ...payload, updated_at: now } : item
+        );
+        showToast('Catatan transaksi dana OSIS berhasil diperbarui.');
+      } else {
+        const nextId =
+          danaOsisList.reduce((max, item) => Math.max(max, Number(item.id)), 0) + 1;
+        updated = [
+          { id: nextId, ...payload, created_at: now, updated_at: now },
+          ...danaOsisList
+        ];
+        showToast('Transaksi dana OSIS baru berhasil dicatat.');
+      }
+      saveTable(STORAGE_KEYS.DANA_OSIS, updated);
+      setDanaOsisList(updated);
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const handleDeleteDanaOsis = (id) => {
+    const updated = danaOsisList.filter((item) => item.id !== id);
+    saveTable(STORAGE_KEYS.DANA_OSIS, updated);
+    setDanaOsisList(updated);
+    showToast('Catatan transaksi dana OSIS berhasil dihapus.');
+  };
+
   const handleResetSeedData = () => {
     saveTable(STORAGE_KEYS.ADMINS, INITIAL_SEED.admins);
     saveTable(STORAGE_KEYS.DIVISI, INITIAL_SEED.divisi);
@@ -4946,12 +5957,16 @@ export default function App() {
     saveTable(STORAGE_KEYS.BERITA, INITIAL_SEED.berita);
     saveTable(STORAGE_KEYS.GALERI, INITIAL_SEED.galeri);
     saveTable(STORAGE_KEYS.BERANDA_MEDIA, INITIAL_BERANDA_MEDIA);
+    saveTable(STORAGE_KEYS.PILAR, INITIAL_PILAR);
+    saveTable(STORAGE_KEYS.DANA_OSIS, INITIAL_DANA_OSIS);
     setAdminsList(INITIAL_SEED.admins);
     setDivisiList(INITIAL_SEED.divisi);
     setAnggotaList(INITIAL_SEED.anggota);
     setBeritaList(INITIAL_SEED.berita);
     setGaleriList(INITIAL_SEED.galeri);
     setBerandaMedia(INITIAL_BERANDA_MEDIA);
+    setPilarList(INITIAL_PILAR);
+    setDanaOsisList(INITIAL_DANA_OSIS);
     showToast('Seluruh data berhasil dikembalikan ke kondisi awal.');
   };
 
@@ -4976,6 +5991,8 @@ export default function App() {
           beritaList={beritaList}
           galeriList={galeriList}
           berandaMedia={berandaMedia}
+          pilarList={pilarList}
+          danaOsisList={danaOsisList}
           onSaveDivisi={handleSaveDivisi}
           onDeleteDivisi={handleDeleteDivisi}
           onSaveAnggota={handleSaveAnggota}
@@ -4987,6 +6004,10 @@ export default function App() {
           onSaveBerandaMediaItem={handleSaveBerandaMediaItem}
           onDeleteBerandaMediaItem={handleDeleteBerandaMediaItem}
           onApplyBerandaFoto={handleApplyBerandaFoto}
+          onSavePilar={handleSavePilar}
+          onDeletePilar={handleDeletePilar}
+          onSaveDanaOsis={handleSaveDanaOsis}
+          onDeleteDanaOsis={handleDeleteDanaOsis}
           onResetSeedData={handleResetSeedData}
           onLogout={handleLogout}
           onGoPublic={() => navigateTo('beranda')}
@@ -5019,6 +6040,7 @@ export default function App() {
               beritaList={beritaList}
               galeriList={galeriList}
               berandaMedia={berandaMedia}
+              pilarList={pilarList}
               onNavigate={navigateTo}
               onSelectMember={(m) => setSelectedMember(m)}
               onSelectNews={(article) => {
